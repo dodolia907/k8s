@@ -1,0 +1,19 @@
+# The namespace comes from install/cts/namespaces.yaml, since Argo CD there is
+# limited to its own namespaces.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: claude-dev
+resources:
+  - ../../claude-dev/base
+configMapGenerator:
+  - name: claude-dev
+    literals:
+      - CLUSTER_NAME=cts
+patches:
+  - target:
+      kind: PersistentVolumeClaim
+      name: claude-dev-home
+    patch: |-
+      - op: replace
+        path: /spec/storageClassName
+        value: local-path

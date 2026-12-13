@@ -1,0 +1,15 @@
+# Cluster-wide, read-only (the built-in "view" role excludes Secrets). Changes go
+# through Git and Argo CD, and system components are applied by hand from a person's shell.
+# Apply to tyh and, with the cts kubeconfig, to cts.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: claude-dev-view
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: view
+subjects:
+  - kind: ServiceAccount
+    name: claude-dev
+    namespace: claude-dev

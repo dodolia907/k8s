@@ -1,0 +1,13 @@
+# tyh. Argo CD can create the namespace here. On cts it is created by
+# install/cts/namespaces.yaml, so cts uses only ./base.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: claude-dev
+resources:
+  - namespace.yaml
+  - base
+# The name gets a content hash, so changing a value restarts the Pod.
+configMapGenerator:
+  - name: claude-dev
+    literals:
+      - CLUSTER_NAME=tyh

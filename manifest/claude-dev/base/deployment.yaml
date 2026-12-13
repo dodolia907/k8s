@@ -1,0 +1,57 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: claude-dev
+spec:
+  replicas: 1
+  # The claim is ReadWriteOnce, and two sessions would share one login.
+  strategy:
+    type: Recreate
+  template:
+    spec:
+      serviceAccountName: claude-dev
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: claude
+          # Built from github.com/dodolia907/claude-dev-image.
+          image: ghcr.io/dodolia907/claude-dev:0.1.0
+          env:
+            - name: HOME
+              value: /home/claude
+            # Remote Control rejects API keys and long-lived tokens (setup-token).
+            # Do not set ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN here.
+            # Log in once with `claude auth login` (see install/install.md).
+            - name: DISABLE_AUTOUPDATER
+              value: "1"
+          envFrom:
+            - configMapRef:
+                name: claude-dev
+          volumeMounts:
+            - name: home
+              mountPath: /home/claude
+            - name: tmp
+              mountPath: /tmp
+          resources:
+            requests:
+              cpu: 100m
+              memory: 512Mi
+            limits:
+              memory: 2Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+      volumes:
+        - name: home
+          persistentVolumeClaim:
+            claimName: claude-dev-home
+        - name: tmp
+          emptyDir:
+            sizeLimit: 512Mi
