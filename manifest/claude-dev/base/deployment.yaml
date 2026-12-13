@@ -20,7 +20,7 @@ spec:
       containers:
         - name: claude
           # Built from github.com/dodolia907/claude-dev-image.
-          image: ghcr.io/dodolia907/claude-dev:0.1.0
+          image: ghcr.io/dodolia907/claude-dev:0.1.1
           env:
             - name: HOME
               value: /home/claude
