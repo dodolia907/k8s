@@ -135,3 +135,29 @@ subjects:
 - kind: ServiceAccount
   name: argocd-manager
   namespace: kube-system
+---
+# The admin ClusterRole does not cover CRDs. claude-dev needs a CiliumNetworkPolicy
+# for its FQDN-based egress rules.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: argocd-manager-cilium
+  namespace: claude-dev
+rules:
+- apiGroups: ["cilium.io"]
+  resources: ["ciliumnetworkpolicies"]
+  verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: argocd-manager-cilium
+  namespace: claude-dev
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: argocd-manager-cilium
+subjects:
+- kind: ServiceAccount
+  name: argocd-manager
+  namespace: kube-system
