@@ -415,7 +415,7 @@ unset KUBECONFIG
 kubectl create secret generic cluster-cts -n argocd \
   --from-literal=name=cts \
   --from-literal=server=https://<ctsノードのIPv4>:6443 \
-  --from-literal=namespaces=nginx-test,discord-tts \
+  --from-literal=namespaces=nginx-test,discord-tts,claude-dev \
   --from-literal=config="{\"bearerToken\":\"$TOKEN\",\"tlsClientConfig\":{\"caData\":\"$CA\"}}" \
   --dry-run=client -o yaml \
   | kubectl label --local -f - argocd.argoproj.io/secret-type=cluster -o yaml \
