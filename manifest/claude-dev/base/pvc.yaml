@@ -1,0 +1,13 @@
+# Holds the login (~/.claude), the repository clones and the shell history.
+# Deleting this claim logs Claude out. cts overrides the StorageClass.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: claude-dev-home
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: nfs-client
+  resources:
+    requests:
+      storage: 5Gi

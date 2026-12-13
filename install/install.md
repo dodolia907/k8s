@@ -438,6 +438,31 @@ curl http://<札幌のLB IP>/
 curl https://test-cts.ddlia.com/
 ```
 
+# Claude開発環境（claude-dev）
+各クラスタに、Claude Code（Remote Control）を動かすPodを1つ置く．イメージは別リポジトリ [dodolia907/claude-dev-image](https://github.com/dodolia907/claude-dev-image) で作る．
+Remote ControlはAPIキーと `claude setup-token` の長期トークンを受け付けない．そのためSecretは使わず，各Podで一度ログインし，認証情報をPVC（`~/.claude`）に残す．トークンはGitに入れず，手元の端末とPVCだけにある．
+
+```
+## イメージ（別リポジトリ）．vX.Y.Z のタグを打つとghcr.ioへ公開される
+## 公開後に manifest/claude-dev/base/deployment.yaml のタグを合わせる
+
+## 読み取り専用の権限（クラスタ全体．Argo CDには持たせないので手動で適用する）
+kubectl apply -f install/claude-dev/rbac.yaml
+## cts（Namespace，Argo CDの権限，読み取り権限）
+kubectl apply -f install/cts/namespaces.yaml
+kubectl apply -f install/cts/argocd/rbac.yaml
+kubectl --kubeconfig <ctsのkubeconfig> apply -f install/claude-dev/rbac.yaml
+
+kubectl apply -f install/argocd/apps/claude-dev.yaml
+kubectl apply -f install/argocd/apps/cts-claude-dev.yaml
+
+## 初回のログイン．ブラウザで表示されたURLを開いて認証する（各クラスタで1回）
+kubectl exec -it -n claude-dev deploy/claude-dev -- claude auth login
+kubectl --context cts exec -it -n claude-dev deploy/claude-dev -- claude auth login
+```
+ログインが済むと30秒以内にRemote Controlが始まり，claude.ai/code のセッション一覧に `tyh` と `cts` が出る．
+Teamプラン以上ではRemote Controlの有効化が管理画面で必要．操作は読み取りのみで，変更はGitに入れてArgo CDで反映する．
+
 # リセット
 ```
 sudo kubeadm reset
