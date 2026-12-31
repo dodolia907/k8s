@@ -321,7 +321,7 @@ kubectl top nodes
 | PodCIDR | `10.8.0.0/16` | `10.9.0.0/16` | `10.10.0.0/16` |
 | Service | `10.96.0.0/12` | `10.112.0.0/12` | `10.128.0.0/12` |
 | LBプール | `10.88.0.0/16` | `10.89.0.0/24` | `10.90.0.0/24` |
-| AS番号 | 64512 | 64513 | 64514 |
+| AS番号 | 64512 | 64513 | 65002（ルーターと同じ） |
 
 札幌のLANがこれらと重なるときは，`install/cts/` の値を変える．
 
@@ -469,6 +469,7 @@ export KUBECONFIG=~/.kube/tya.conf
 
 cd ~/k8s
 sudoedit install/tya/cilium/values.yaml
+sudoedit install/tya/cilium/bgp.yaml
 helm upgrade --install cilium cilium --repo https://helm.cilium.io --version 1.20.4 -n kube-system -f install/tya/cilium/values.yaml
 kubectl -n kube-system rollout status ds/cilium
 kubectl apply -f install/tya/namespaces.yaml
@@ -477,12 +478,17 @@ kubectl apply -k install/metrics-server/
 kubectl apply -k install/tya/local-path-provisioner/
 helm upgrade --install sealed-secrets-controller sealed-secrets --repo https://bitnami.github.io/sealed-secrets --version 2.22.0 -n kube-system -f install/sealed-secrets/values.yaml
 
+## Session Stateがestablishedになること．再接続に最大2分ほどかかる
+kubectl -n kube-system exec ds/cilium -c cilium-agent -- cilium-dbg shell -- bgp/peers
+
 ## 復号鍵のバックアップ．他の拠点とは別の鍵なので，別に保管する．絶対にコミットしない
 kubectl get secret -n kube-system -l sealedsecrets.bitnami.com/sealed-secrets-key -o yaml > sealed-secrets-key-tya.yaml
 ```
 
+## ルーターの設定
+拠点のルーター（AS65002）にtyaノードを同じAS65002のネイバーとして追加し，iBGPで `10.90.0.0/24` のLB IPを受け取る．受け取った経路はVPNの先へ広報する．6443番とSSHはポート開放しない．
+
 ## 未実施の項目
-- BGP：ルーターのアドレスとAS番号が決まったら [tya/cilium/bgp.yaml](tya/cilium/bgp.yaml) に入れ，`kustomization.yaml` の `resources` に追加して適用する．それまでLB IPには他の拠点から到達できない．
 - Tunnel：札幌の節と同じ手順で，`tunnel_name` を `k8s-ingress-tya` にする．他の拠点と同じ名前にすると，その拠点の経路を上書きする．
 - Argo CD：tyhの復旧後に，札幌の節と同じ手順で登録する．
 

@@ -1,4 +1,4 @@
-# tya node (AS64514) - site router. Not applied yet: the router address and AS number are undecided.
+# tya node and the site router share AS65002 (iBGP).
 apiVersion: "cilium.io/v2"
 kind: CiliumBGPPeerConfig
 metadata:
@@ -24,11 +24,11 @@ spec:
       kubernetes.io/os: linux
   bgpInstances:
   - name: "ipv4-bgp"
-    localASN: 64514
+    localASN: 65002
     peers:
     - name: "router"
       peerAddress: "<ルーターのLAN側アドレス>"
-      peerASN: <ルーターのAS番号>
+      peerASN: 65002
       peerConfigRef:
         name: bgp-peer-config-router
 ---

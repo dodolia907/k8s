@@ -26,7 +26,7 @@
   - `tya` は物理機に建てる。設定は [install/tya/](install/tya/) に置く。
 - PodCIDR、ServiceのCIDR、LBプール、AS番号は拠点間で重複させない。割り当ては [install/install.md](install/install.md) に書く。
 - `cts` と `tya` はIPv4シングルスタックとする（回線がIPv4のみのため）。IPv6、RA prefix、L2広報の要件、`ra-prefix-controller` は適用しない。LB IPだけをBGPで拠点のルーターへ広報し、Podの外向き通信はマスカレードする。
-- `tya` のBGPは、ルーターのアドレスとAS番号が決まるまで適用しない。システムコンポーネントは管理マシンからHelmとkubectlで適用する。
+- `tya` のBGPは、ノードと拠点のルーターを同じAS65002とするiBGPで接続する。システムコンポーネントは管理マシンからHelmとkubectlで適用する。
 - `cts` のシステムコンポーネントは `tyh` のノードからHelmとkubectlで適用し、`manifest/cts/` のアプリは `tyh` のArgo CDで管理する。Argo CDの権限は、対象アプリの名前空間に絞る。
 - BGPの経路は `cts` ノード（AS64513）- Si-R（AS65001）- VPN - NEC IX（AS65000）- FortiGate（AS65000）- `tyh` ノード（AS64512）。
 - Web公開用のTunnelは拠点ごとに分け、`cts` は `k8s-ingress-cts`、`tya` は `k8s-ingress-tya` にする。API、SSHはポート開放せず、VPN経由で操作する。
