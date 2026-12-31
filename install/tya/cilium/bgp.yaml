@@ -1,0 +1,50 @@
+# tya node (AS64514) - site router. Not applied yet: the router address and AS number are undecided.
+apiVersion: "cilium.io/v2"
+kind: CiliumBGPPeerConfig
+metadata:
+  name: bgp-peer-config-router
+spec:
+  timers:
+    holdTimeSeconds: 90
+    keepAliveTimeSeconds: 30
+  families:
+  - afi: ipv4
+    safi: unicast
+    advertisements:
+      matchLabels:
+        advertise: bgp-v4-services
+---
+apiVersion: "cilium.io/v2"
+kind: CiliumBGPClusterConfig
+metadata:
+  name: bgp-cluster-config
+spec:
+  nodeSelector:
+    matchLabels:
+      kubernetes.io/os: linux
+  bgpInstances:
+  - name: "ipv4-bgp"
+    localASN: 64514
+    peers:
+    - name: "router"
+      peerAddress: "<ルーターのLAN側アドレス>"
+      peerASN: <ルーターのAS番号>
+      peerConfigRef:
+        name: bgp-peer-config-router
+---
+# LB IPs only. Pods are masqueraded, so the PodCIDR needs no route.
+apiVersion: "cilium.io/v2"
+kind: CiliumBGPAdvertisement
+metadata:
+  name: bgp-adv-ipv4
+  labels:
+    advertise: bgp-v4-services
+spec:
+  advertisements:
+  - advertisementType: "Service"
+    selector:
+      matchLabels:
+        announce: bgp-v4
+    service:
+      addresses:
+      - LoadBalancerIP

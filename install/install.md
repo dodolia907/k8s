@@ -316,12 +316,12 @@ kubectl top nodes
 # 札幌クラスタ（cts）
 豊橋（tyh）とは別の単一ノードクラスタとして，Windowsの上のHyper-V VMに建てる．J:COMはIPv4のみなので，シングルスタックにする．tyhを操作できる管理マシンからVPN経由で操作し，`manifest/cts/` のアプリはtyhのArgo CDが同期する．
 
-| 項目 | tyh | cts |
-|---|---|---|
-| PodCIDR | `10.8.0.0/16` | `10.9.0.0/16` |
-| Service | `10.96.0.0/12` | `10.112.0.0/12` |
-| LBプール | `10.88.0.0/16` | `10.89.0.0/24` |
-| AS番号 | 64512 | 64513 |
+| 項目 | tyh | cts | tya |
+|---|---|---|---|
+| PodCIDR | `10.8.0.0/16` | `10.9.0.0/16` | `10.10.0.0/16` |
+| Service | `10.96.0.0/12` | `10.112.0.0/12` | `10.128.0.0/12` |
+| LBプール | `10.88.0.0/16` | `10.89.0.0/24` | `10.90.0.0/24` |
+| AS番号 | 64512 | 64513 | 64514 |
 
 札幌のLANがこれらと重なるときは，`install/cts/` の値を変える．
 
@@ -437,6 +437,54 @@ curl http://<札幌のLB IP>/
 ## Tunnel経由で確認する
 curl https://test-cts.ddlia.com/
 ```
+
+# 洞爺湖クラスタ（tya）
+物理機に単一ノードクラスタとして建てる．IPv4シングルスタックで，PVはノードのローカルディスクに置く．CIDRとAS番号は札幌の節の表を参照．tyhに依存せずに構築できる．
+
+## ノードの準備
+「ノードの準備」のうちswapの無効化，カーネルの設定，containerd，kubeadmの手順を実施する．札幌の節と同じく，IPv6の設定，`/etc/hosts`，NFSは不要．NICは `enp3s0f0`．
+
+GPTのswapパーティションは，`/etc/fstab` から消しても `systemd-gpt-auto-generator` が起動時に有効化する．unitのマスクでは別名のunitが作られて防げないので，ジェネレータを無効化し，再起動して確認する．
+```
+sudo mkdir -p /etc/systemd/system-generators
+sudo ln -s /dev/null /etc/systemd/system-generators/systemd-gpt-auto-generator
+sudo reboot
+## 見出し行だけになること
+cat /proc/swaps
+```
+
+## クラスタの初期化
+tyaノードで実行する．`<...>` に入れた実アドレスはコミットしない．
+```
+cd ~/k8s/install/tya/kubeadm
+sudoedit init-config.yaml
+sudo kubeadm init --config init-config.yaml
+sudo KUBECONFIG=/etc/kubernetes/admin.conf kubectl taint nodes --all node-role.kubernetes.io/control-plane-
+```
+
+以降は管理マシンで実行する．
+```
+(umask 077; ssh <tyaノード> sudo cat /etc/kubernetes/admin.conf > ~/.kube/tya.conf)
+export KUBECONFIG=~/.kube/tya.conf
+
+cd ~/k8s
+sudoedit install/tya/cilium/values.yaml
+helm upgrade --install cilium cilium --repo https://helm.cilium.io --version 1.20.4 -n kube-system -f install/tya/cilium/values.yaml
+kubectl -n kube-system rollout status ds/cilium
+kubectl apply -f install/tya/namespaces.yaml
+kubectl apply -k install/tya/cilium/
+kubectl apply -k install/metrics-server/
+kubectl apply -k install/tya/local-path-provisioner/
+helm upgrade --install sealed-secrets-controller sealed-secrets --repo https://bitnami.github.io/sealed-secrets --version 2.22.0 -n kube-system -f install/sealed-secrets/values.yaml
+
+## 復号鍵のバックアップ．他の拠点とは別の鍵なので，別に保管する．絶対にコミットしない
+kubectl get secret -n kube-system -l sealedsecrets.bitnami.com/sealed-secrets-key -o yaml > sealed-secrets-key-tya.yaml
+```
+
+## 未実施の項目
+- BGP：ルーターのアドレスとAS番号が決まったら [tya/cilium/bgp.yaml](tya/cilium/bgp.yaml) に入れ，`kustomization.yaml` の `resources` に追加して適用する．それまでLB IPには他の拠点から到達できない．
+- Tunnel：札幌の節と同じ手順で，`tunnel_name` を `k8s-ingress-tya` にする．他の拠点と同じ名前にすると，その拠点の経路を上書きする．
+- Argo CD：tyhの復旧後に，札幌の節と同じ手順で登録する．
 
 # Claude開発環境（claude-dev）
 各クラスタに、Claude Code（Remote Control）を動かすPodを1つ置く．イメージは別リポジトリ [dodolia907/claude-dev-image](https://github.com/dodolia907/claude-dev-image) で作る．
