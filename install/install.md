@@ -442,7 +442,11 @@ curl https://test-cts.ddlia.com/
 物理機に単一ノードクラスタとして建てる．IPv4シングルスタックで，PVはノードのローカルディスクに置く．CIDRとAS番号は札幌の節の表を参照．tyhに依存せずに構築できる．
 
 ## ノードの準備
-「ノードの準備」のうちswapの無効化，カーネルの設定，containerd，kubeadmの手順を実施する．札幌の節と同じく，IPv6の設定，`/etc/hosts`，NFSは不要．NICは `enp3s0f0`．
+「ノードの準備」のうちswapの無効化，カーネルの設定，containerd，kubeadmの手順を実施する．札幌の節と同じく，IPv6の設定，`/etc/hosts`，NFSは不要．NICは `enp3s0f0`．パッケージは次の版に固定する．
+```
+sudo apt-get install -y containerd.io=2.4.2-3~debian.13~trixie kubelet=1.37.4-1.1 kubeadm=1.37.4-1.1 kubectl=1.37.4-1.1
+sudo apt-mark hold containerd.io kubelet kubeadm kubectl
+```
 
 GPTのswapパーティションは，`/etc/fstab` から消しても `systemd-gpt-auto-generator` が起動時に有効化する．unitのマスクでは別名のunitが作られて防げないので，ジェネレータを無効化し，再起動して確認する．
 ```
@@ -470,7 +474,7 @@ export KUBECONFIG=~/.kube/tya.conf
 cd ~/k8s
 sudoedit install/tya/cilium/values.yaml
 sudoedit install/tya/cilium/bgp.yaml
-helm upgrade --install cilium cilium --repo https://helm.cilium.io --version 1.20.4 -n kube-system -f install/tya/cilium/values.yaml
+helm upgrade --install cilium cilium --repo https://helm.cilium.io --version 1.20.6 -n kube-system -f install/tya/cilium/values.yaml
 kubectl -n kube-system rollout status ds/cilium
 kubectl apply -f install/tya/namespaces.yaml
 kubectl apply -k install/tya/cilium/

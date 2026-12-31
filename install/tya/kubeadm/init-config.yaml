@@ -14,6 +14,8 @@ skipPhases:
 ---
 apiVersion: kubeadm.k8s.io/v1beta4
 kind: ClusterConfiguration
+# 省略すると、その時点の最新パッチ版になる。
+kubernetesVersion: v1.37.4
 controlPlaneEndpoint: <tyaノードのIPv4>:6443
 networking:
   podSubnet: 10.10.0.0/16

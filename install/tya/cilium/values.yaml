@@ -1,4 +1,4 @@
-# Helm values for Cilium on tya. The site has IPv4 only, so this is single-stack.
+# Helm values for Cilium on tya. No IPv6 reaches the node, so this is single-stack.
 ipv4:
   enabled: true
 ipv6:
