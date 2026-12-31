@@ -1,0 +1,32 @@
+# 洞爺湖（tya）の単一ノードクラスタ。<...> は実機の値に置き換える。
+# VPNで経路を交換するので、PodとServiceのCIDRは他の拠点と分ける。
+apiVersion: kubeadm.k8s.io/v1beta4
+kind: InitConfiguration
+localAPIEndpoint:
+  advertiseAddress: <tyaノードのIPv4>
+nodeRegistration:
+  criSocket: unix:///run/containerd/containerd.sock
+  kubeletExtraArgs:
+    - name: node-ip
+      value: <tyaノードのIPv4>
+skipPhases:
+  - addon/kube-proxy
+---
+apiVersion: kubeadm.k8s.io/v1beta4
+kind: ClusterConfiguration
+# 省略すると、その時点の最新パッチ版になる。
+kubernetesVersion: v1.37.4
+controlPlaneEndpoint: <tyaノードのIPv4>:6443
+networking:
+  podSubnet: 10.10.0.0/16
+  serviceSubnet: 10.128.0.0/12
+---
+apiVersion: kubelet.config.k8s.io/v1beta1
+kind: KubeletConfiguration
+cgroupDriver: systemd
+systemReserved:
+  memory: 512Mi
+kubeReserved:
+  memory: 512Mi
+evictionHard:
+  memory.available: 256Mi
