@@ -1,0 +1,106 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: pihole
+  namespace: dns
+spec:
+  storageClassName: local-path
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pihole
+  namespace: dns
+  labels:
+    app: pihole
+spec:
+  replicas: 1
+  # SQLite on the volume must not be opened by two Pods.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: pihole
+  template:
+    metadata:
+      labels:
+        app: pihole
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - name: pihole
+        image: ghcr.io/pi-hole/pihole:2026.12.0
+        ports:
+        - containerPort: 53
+          protocol: UDP
+        - containerPort: 53
+          protocol: TCP
+        - containerPort: 80
+        env:
+        - name: TZ
+          value: "Asia/Tokyo"
+        - name: FTLCONF_ntp_ipv4_active
+          value: "false"
+        - name: FTLCONF_ntp_ipv6_active
+          value: "false"
+        - name: FTLCONF_ntp_sync_active
+          value: "false"
+        # Clients reach Pi-hole through the LB from outside the Pod network.
+        - name: FTLCONF_dns_listeningMode
+          value: "ALL"
+        # The router must not forward to Pi-hole, or queries loop.
+        - name: FTLCONF_dns_upstreams
+          value: "<ルーターのLAN側アドレス>"
+        # Without a password, the API only accepts its own names; external-dns uses this one.
+        - name: FTLCONF_webserver_domain
+          value: "pihole"
+        # As on tyh: the LB IP is reachable only from the LAN and the VPN.
+        - name: FTLCONF_webserver_api_password
+          value: ""
+        readinessProbe:
+          tcpSocket:
+            port: 53
+        resources:
+          requests:
+            cpu: 50m
+            memory: 128Mi
+          limits:
+            memory: 384Mi
+        volumeMounts:
+        - name: data
+          mountPath: /etc/pihole
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: pihole
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pihole
+  namespace: dns
+  labels:
+    announce: bgp-v4
+  annotations:
+    external-dns.alpha.kubernetes.io/provider: "pihole"
+    external-dns.alpha.kubernetes.io/hostname: ns0.tya.svc.ddlia.com
+    lbipam.cilium.io/ips: "10.90.0.254"
+spec:
+  type: LoadBalancer
+  selector:
+    app: pihole
+  ports:
+  - name: dns-tcp
+    protocol: TCP
+    port: 53
+  - name: dns-udp
+    protocol: UDP
+    port: 53
+  - name: http
+    protocol: TCP
+    port: 80

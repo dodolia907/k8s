@@ -492,6 +492,26 @@ kubectl get secret -n kube-system -l sealedsecrets.bitnami.com/sealed-secrets-ke
 ## ルーターの設定
 拠点のルーター（AS65002）にtyaノードを同じAS65002のネイバーとして追加し，iBGPで `10.90.0.0/24` のLB IPを受け取る．受け取った経路はVPNの先へ広報する．6443番とSSHはポート開放しない．
 
+## Pi-holeとexternal-dns
+LB IPは `10.90.0.254` に固定し，BGPで広報する．Tunnelは使わない．管理画面は `http://10.90.0.254/admin/` で開く（ホスト名では403になる）．パスワードなしなので，LANとVPNの外へ公開しない．上流DNSは拠点のルーターで，ルーターからPi-holeへ転送するとループする．クライアントに使わせるときは，ルーターのDHCPで `10.90.0.254` を配る．
+```
+kubectl apply -f install/tya/namespaces.yaml
+sudoedit install/tya/pi-hole/pi-hole.yaml
+kubectl apply -f install/tya/pi-hole/
+kubectl apply -f install/external-dns/pi-hole.yaml
+
+dig @10.90.0.254 ns0.tya.svc.ddlia.com
+```
+Pi-holeに名前を登録するServiceには，次のアノテーションを付ける．ホスト名は他の拠点と重ならないよう `<アプリ>.tya.svc.ddlia.com` にする．`upsert-only` なので，Serviceを消してもレコードは残る．不要になったらPi-holeの画面で消す．
+```
+metadata:
+  labels:
+    announce: bgp-v4
+  annotations:
+    external-dns.alpha.kubernetes.io/provider: "pihole"
+    external-dns.alpha.kubernetes.io/hostname: <アプリ>.tya.svc.ddlia.com
+```
+
 ## 未実施の項目
 - Tunnel：札幌の節と同じ手順で，`tunnel_name` を `k8s-ingress-tya` にする．他の拠点と同じ名前にすると，その拠点の経路を上書きする．
 - Argo CD：tyhの復旧後に，札幌の節と同じ手順で登録する．
