@@ -1,5 +1,11 @@
 # k8s
-このリポジトリでは、Kubernetesクラスタの管理を行います。
+このリポジトリでは、複数拠点に分散したKubernetesクラスタの管理を行います。クラスタは拠点ごとに独立しています。
+
+| 拠点 | 構成 | PV |
+|---|---|---|
+| 豊橋（tyh） | 複数ノード | NFS |
+| 札幌（cts） | 単一ノード | ローカルディスク |
+| 洞爺湖（tya） | 単一ノード | ローカルディスク |
 
 - 要件: [AGENTS.md](AGENTS.md)
 - 構築と復旧の手順: [install/install.md](install/install.md)
@@ -11,12 +17,14 @@ install/kubeadm/     kubeadmの設定（デュアルスタック）
 install/cilium/      Ciliumのvaluesと、BGP / L2 / LBプールの設定
 install/sealed/      暗号化済みのSecret（手動で適用）
 install/cts/         札幌クラスタの基盤（IPv4のみ、手動で適用）
+install/tya/         洞爺湖クラスタの基盤（IPv4のみ、手動で適用）
 install/*            DNS、Tunnel、KubeVirtなどの基盤（Argo CD管理外、手動で適用）
 manifest/cts/*       札幌クラスタのアプリケーション（豊橋のArgo CDが管理）
 manifest/*           アプリケーション（Argo CD管理）
 plugins/*            別リポジトリのプラグイン（submodule）
 ```
 
+豊橋の構成
 ```
           IPv4: BGP (LB IP, PodCIDR)     IPv6: NDP (LB IP)
                        |                       |
