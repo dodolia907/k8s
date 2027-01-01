@@ -493,11 +493,11 @@ kubectl get secret -n kube-system -l sealedsecrets.bitnami.com/sealed-secrets-ke
 拠点のルーター（AS65002）にtyaノードを同じAS65002のネイバーとして追加し，iBGPで `10.90.0.0/24` のLB IPを受け取る．受け取った経路はVPNの先へ広報する．6443番とSSHはポート開放しない．
 
 ## Pi-holeとexternal-dns
-LB IPは `10.90.0.254` に固定し，BGPで広報する．Tunnelは使わない．管理画面は `http://10.90.0.254/admin/` で開く（ホスト名では403になる）．パスワードなしなので，LANとVPNの外へ公開しない．上流DNSはCloudflareの `1.1.1.2`（マルウェアのブロックあり）．クライアントに使わせるときは，ルーターのDHCPで `10.90.0.254` を配る．
+LB IPは `10.90.0.254` に固定し，BGPで広報する．Tunnelは使わない．管理画面は `http://ns0.tya.svc.ddlia.com/admin/` で開く．Pi-holeをDNSに使っていない端末では `http://10.90.0.254/admin/` で開く．パスワードなしなので，LANとVPNの外へ公開しない．上流DNSはCloudflareの `1.1.1.2`（マルウェアのブロックあり）．クライアントに使わせるときは，ルーターのDHCPで `10.90.0.254` を配る．
 ```
 kubectl apply -f install/tya/namespaces.yaml
 kubectl apply -f install/tya/pi-hole/
-kubectl apply -f install/external-dns/pi-hole.yaml
+kubectl apply -f install/tya/external-dns/
 
 dig @10.90.0.254 ns0.tya.svc.ddlia.com
 ```

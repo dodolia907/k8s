@@ -56,9 +56,9 @@ spec:
         # Cloudflare DNS with malware blocking.
         - name: FTLCONF_dns_upstreams
           value: "1.1.1.2"
-        # Without a password, the API only accepts its own names; external-dns uses this one.
+        # Without a password, the web server only accepts this name and IP addresses.
         - name: FTLCONF_webserver_domain
-          value: "pihole"
+          value: "ns0.tya.svc.ddlia.com"
         # As on tyh: the LB IP is reachable only from the LAN and the VPN.
         - name: FTLCONF_webserver_api_password
           value: ""
