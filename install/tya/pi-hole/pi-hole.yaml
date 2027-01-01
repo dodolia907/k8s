@@ -53,9 +53,9 @@ spec:
         # Clients reach Pi-hole through the LB from outside the Pod network.
         - name: FTLCONF_dns_listeningMode
           value: "ALL"
-        # The router must not forward to Pi-hole, or queries loop.
+        # Cloudflare DNS with malware blocking.
         - name: FTLCONF_dns_upstreams
-          value: "<ルーターのLAN側アドレス>"
+          value: "1.1.1.2"
         # Without a password, the API only accepts its own names; external-dns uses this one.
         - name: FTLCONF_webserver_domain
           value: "pihole"
